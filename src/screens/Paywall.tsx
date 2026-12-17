@@ -8,7 +8,7 @@ import type { PaywallReason } from '../gates';
 import { getOffering, purchasePackage, restorePurchases, isBillingAvailable } from '../purchases';
 import { getTrialEligibleIds, trialLabel } from '../trial';
 import { cancelTrialReminder, scheduleTrialReminderIfTrial } from '../reminder';
-import { disclosureText, planOrder, planTitle, planTypeOf, preselect, PlanType } from '../offer';
+import { disclosureText, leadPlan, planOrder, planTitle, planTypeOf, preselect, PlanType, yearlyTag } from '../offer';
 import { TERMS_URL } from '../links';
 import Glyph from '../ui/Glyph';
 import { MainButton, Press, RoundButton } from '../ui/Kit';
@@ -31,17 +31,20 @@ const REASON: Record<PaywallReason, { title: string; line: string }> = {
 
 /**
  * Two paywalls in one component (the engine's, from Estimate Maker,
- * Signature Maker 1.0.2 and Odo 1.0.6), with three rows: cash_pro_weekly
- * ($rc_weekly, 3-day free trial), cash_pro_yearly ($rc_annual) and
+ * Signature Maker 1.0.2 and Odo 1.0.6), with three rows: cash_pro_yearly
+ * ($rc_annual), cash_pro_weekly ($rc_weekly, 3-day free trial) and
  * cash_pro_lifetime ($rc_lifetime, one-time).
  *  - onboarding: after the three intro screens, "What are you counting?"
- *    and the trial and reminder screens. Trial wording only when this
- *    Apple ID can get the trial; the close button appears after 3 seconds.
+ *    and, when the lead plan has a trial this Apple ID can get, the trial
+ *    and reminder screens. The headline names a trial only when the lead
+ *    plan has one; the close button appears after 3 seconds.
  *  - in-app (the fourth save, the second count sheet, a second till, the
  *    deposit helper, custom rows, another currency, or Settings): no trial
  *    advertised in the headline.
- * Weekly is listed first and preselected on both. Prices and trial lengths
- * always come from StoreKit. Restore on both.
+ * Yearly is listed first and preselected on both (1.0.1), with a Save
+ * percent tag against 52 weeks of Weekly; then Weekly, then Lifetime. Each
+ * row states its own trial. Prices and trial lengths always come from
+ * StoreKit. Restore on both.
  */
 export default function PaywallModal({ privacyUrl, onboarding = false, hero }: { privacyUrl: string; onboarding?: boolean; hero?: React.ReactNode }) {
   const theme = useTheme();
@@ -129,12 +132,17 @@ export default function PaywallModal({ privacyUrl, onboarding = false, hero }: {
   const yearlyPkg = packages.find((p) => p.packageType === 'ANNUAL');
   const lifetimePkg = packages.find((p) => p.packageType === 'LIFETIME');
   const weeklyTrial = trialLabel(weeklyPkg, trialEligible);
-  const shownTrial = onboarding ? weeklyTrial : null;
+  const yearlyTrial = trialLabel(yearlyPkg, trialEligible);
+  // The headline follows the lead plan (Yearly), which is the one preselected, never Weekly's trial.
+  const lead = leadPlan(packages.map((p) => p.packageType));
+  const leadTrial = lead === 'ANNUAL' ? yearlyTrial : lead === 'WEEKLY' ? weeklyTrial : null;
+  const shownTrial = onboarding ? leadTrial : null;
+  const tag = yearlyTag(weeklyPkg?.product.price, yearlyPkg?.product.price);
 
   const money = (n: number, cur?: string) => n.toLocaleString(undefined, { style: 'currency', currency: cur ?? 'USD' });
   const yearlyPerWeek = yearlyPkg?.product.price ? `${money(yearlyPkg.product.price / 52, yearlyPkg.product.currencyCode)} a week` : null;
 
-  const disclosure = disclosureText({ weekly: weeklyPkg?.product.priceString, yearly: yearlyPkg?.product.priceString, lifetime: lifetimePkg?.product.priceString, trial: weeklyTrial });
+  const disclosure = disclosureText({ weekly: weeklyPkg?.product.priceString, yearly: yearlyPkg?.product.priceString, lifetime: lifetimePkg?.product.priceString, trial: weeklyTrial, yearlyTrial });
 
   const copy = REASON[reason];
   const headline = shownTrial ? `${copy.title} ${shownTrial[0].toUpperCase()}${shownTrial.slice(1)} first.` : copy.title;
@@ -167,7 +175,9 @@ export default function PaywallModal({ privacyUrl, onboarding = false, hero }: {
                 const title = planTitle(t);
                 const line =
                   t === 'ANNUAL'
-                    ? `${p.product.priceString} a year${yearlyPerWeek ? `, ${yearlyPerWeek}` : ''}`
+                    ? yearlyTrial
+                      ? `${yearlyTrial}, then ${p.product.priceString} a year`
+                      : `${p.product.priceString} a year${yearlyPerWeek ? `, ${yearlyPerWeek}` : ''}`
                     : t === 'LIFETIME'
                       ? `${p.product.priceString} once, yours to keep`
                       : weeklyTrial
@@ -181,11 +191,19 @@ export default function PaywallModal({ privacyUrl, onboarding = false, hero }: {
                     pressedStyle={{ backgroundColor: theme.raised }}
                     accessibilityRole="radio"
                     accessibilityState={{ selected: on }}
-                    accessibilityLabel={`${title}, ${line}`}
+                    accessibilityLabel={`${title}${t === 'ANNUAL' ? `, ${tag}` : ''}, ${line}`}
                   >
                     <Radio theme={theme} on={on} />
                     <View style={{ flex: 1 }}>
-                      <Text style={[type.strong, { color: theme.ink }]}>{title}</Text>
+                      <View style={styles.titleRow}>
+                        <Text style={[type.strong, { color: theme.ink }]}>{title}</Text>
+                        {/* One tag, on Yearly only: solid ink like a picked choice, never the accent or the flag. */}
+                        {t === 'ANNUAL' ? (
+                          <View style={[styles.tag, { backgroundColor: theme.picked }]}>
+                            <Text style={[type.label, { color: theme.onPicked }]}>{tag}</Text>
+                          </View>
+                        ) : null}
+                      </View>
                       <Text style={[type.small, { color: theme.inkSoft }]}>{line}</Text>
                     </View>
                     <Text style={[type.strong, { color: theme.ink }, tabular]}>{p.product.priceString}</Text>
@@ -245,6 +263,8 @@ const styles = StyleSheet.create({
   plans: { marginTop: space.xl, marginHorizontal: space.l, borderRadius: radius.large, borderWidth: 1, overflow: 'hidden' },
   plan: { flexDirection: 'row', alignItems: 'center', gap: space.m, minHeight: 64, paddingHorizontal: space.l, paddingVertical: space.m },
   planCompact: { minHeight: 60, paddingVertical: space.s },
+  titleRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: space.s },
+  tag: { borderRadius: radius.round, paddingHorizontal: space.s, paddingVertical: space.xs },
   radio: { width: 24, height: 24, borderRadius: radius.round, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   radioDot: { width: 12, height: 12, borderRadius: radius.round },
   unavailable: { textAlign: 'center', marginVertical: space.xl, paddingHorizontal: space.xl },

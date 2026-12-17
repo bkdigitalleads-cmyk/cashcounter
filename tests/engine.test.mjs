@@ -69,16 +69,74 @@ test('trial reminder: a day before the trial ends; sandbox-short or unknown ends
   assert.equal(O.trialReminderAt(null, now), now + 48 * H);
 });
 
-test('plans: three rows, weekly first and preselected on both paywalls, then yearly, then lifetime; disclosure has every price', () => {
-  for (const onb of [true, false]) {
-    assert.deepEqual(O.planOrder(onb), ['WEEKLY', 'ANNUAL', 'LIFETIME']);
-    assert.equal(O.preselect(['LIFETIME', 'ANNUAL', 'WEEKLY'], onb), 'WEEKLY');
-  }
+test('plans (1.0.1): Yearly first, then Weekly, then Lifetime, on the onboarding and the in-app upgrade screen alike', () => {
+  for (const onb of [true, false]) assert.deepEqual(O.planOrder(onb), ['ANNUAL', 'WEEKLY', 'LIFETIME'], `onboarding ${onb}`);
   assert.equal(O.planTypeOf('MONTHLY'), null);
-  const d = O.disclosureText({ weekly: '$4.99', yearly: '$19.99', lifetime: '$24.99', trial: '3 days free' });
+  // The order the store returns the packages in does not matter.
+  const sorted = (got) => [...got].sort((a, b) => O.planOrder(false).indexOf(a) - O.planOrder(false).indexOf(b));
+  assert.deepEqual(sorted(['WEEKLY', 'LIFETIME', 'ANNUAL']), ['ANNUAL', 'WEEKLY', 'LIFETIME']);
+  assert.deepEqual(sorted(['LIFETIME', 'WEEKLY']), ['WEEKLY', 'LIFETIME']);
+});
+
+test('preselected plan (1.0.1): Yearly on both upgrade screens, whatever order the store returns; Weekly only when there is no Yearly', () => {
+  for (const onb of [true, false]) {
+    for (const got of [['WEEKLY', 'ANNUAL', 'LIFETIME'], ['LIFETIME', 'ANNUAL', 'WEEKLY'], ['ANNUAL', 'LIFETIME', 'WEEKLY']]) assert.equal(O.preselect(got, onb), 'ANNUAL', `${got} onboarding ${onb}`);
+    assert.equal(O.preselect(['LIFETIME', 'WEEKLY'], onb), 'WEEKLY');
+    assert.equal(O.preselect(['LIFETIME'], onb), 'LIFETIME');
+    assert.equal(O.preselect([], onb), null);
+  }
+});
+
+test('lead plan: Yearly, or Weekly when the offering has no Yearly; never Lifetime', () => {
+  assert.equal(O.leadPlan(['WEEKLY', 'ANNUAL', 'LIFETIME']), 'ANNUAL');
+  assert.equal(O.leadPlan(['LIFETIME', 'WEEKLY']), 'WEEKLY');
+  assert.equal(O.leadPlan(['LIFETIME']), null);
+  // The lead plan is always the preselected one when there is a subscription.
+  for (const got of [['WEEKLY', 'ANNUAL', 'LIFETIME'], ['LIFETIME', 'WEEKLY']]) assert.equal(O.leadPlan(got), O.preselect(got, true));
+});
+
+test('Yearly tag: Save percent worked out from the weekly price, whole percent rounded down; Best value when it cannot be', () => {
+  // $19.99 a year against 52 weeks at $4.99 ($259.48): 92.3% saved.
+  assert.equal(O.yearlySavingPct(4.99, 19.99), 92);
+  assert.equal(O.yearlyTag(4.99, 19.99), 'Save 92%');
+  assert.equal(O.yearlyTag(undefined, 19.99), 'Best value');
+  assert.equal(O.yearlyTag(0.2, 19.99), 'Best value', 'no saving, no Save tag');
+});
+
+test('disclosure: every price, and a trial only on the plan that has one', () => {
+  const d = O.disclosureText({ weekly: '$4.99', yearly: '$19.99', lifetime: '$24.99', trial: '3 days free', yearlyTrial: null });
   assert.match(d, /Weekly \$4\.99\/week .*3 days free/);
-  assert.match(d, /Yearly \$19\.99\/year/);
+  assert.match(d, /Yearly \$19\.99\/year is an auto-renewing subscription billed once a year until cancelled\. /);
+  assert.ok(d.indexOf('Yearly') < d.indexOf('Weekly'), 'Yearly first, as on screen');
   assert.match(d, /Lifetime \$24\.99 is a one-time purchase/);
+  assert.match(O.disclosureText({ yearly: '$19.99', yearlyTrial: '7 days free' }), /Yearly \$19\.99\/year .*it starts with 7 days free/);
+});
+
+test('upgrade screen wiring: sorted and preselected by the plan rules, one Save tag on Yearly only, no MOST POPULAR, the headline follows the lead plan', () => {
+  const pay = read('src/screens/Paywall.tsx');
+  assert.match(pay, /const pick = preselect\(pkgs\.map\(\(p\) => p\.packageType\), onboarding\);/);
+  assert.match(pay, /\.sort\(\(a, b\) => order\.indexOf\(a\.packageType as PlanType\) - order\.indexOf\(b\.packageType as PlanType\)\)/);
+  assert.match(pay, /const tag = yearlyTag\(weeklyPkg\?\.product\.price, yearlyPkg\?\.product\.price\);/);
+  assert.equal((pay.match(/>\{tag\}</g) ?? []).length, 1, 'the tag is drawn once');
+  assert.match(pay, /\{t === 'ANNUAL' \? \(\s*<View style=\{\[styles\.tag, \{ backgroundColor: theme\.picked \}\]\}>/);
+  assert.ok(!/most popular/i.test(pay), 'no MOST POPULAR tag');
+  assert.match(pay, /const shownTrial = onboarding \? leadTrial : null;/);
+  assert.match(pay, /const leadTrial = lead === 'ANNUAL' \? yearlyTrial : lead === 'WEEKLY' \? weeklyTrial : null;/);
+  assert.ok(!/onboarding \? weeklyTrial/.test(pay), 'the headline never takes Weekly\'s trial while Yearly leads');
+  // "No payment now" only for a picked plan with a trial this Apple ID can get.
+  assert.match(pay, /\{selected && trialLabel\(selected, trialEligible\) \? \(/);
+});
+
+test('first launch trial and reminder screens follow the lead plan, so they never offer a trial Yearly does not have', () => {
+  const w = read('src/screens/Intro.tsx');
+  const load = w.slice(w.indexOf('async function loadTrialOffer'), w.indexOf('/** Starts the eligibility check early'));
+  assert.match(load, /const lead = leadPlan\(/);
+  assert.match(load, /const pkg = lead === 'ANNUAL' \? off\?\.annual : lead === 'WEEKLY' \? off\?\.weekly : null;/);
+  assert.ok(!/const pkg = off\?\.weekly;/.test(load), 'not Weekly\'s trial');
+  assert.match(load, /if \(!trialLabel\(pkg, await getTrialEligibleIds\(\[pkg\]\)\)\) return null;/);
+  assert.match(w, /if \(o\) setOffer\(o\);\s*else onDone\(\);/, 'no trial on the lead plan: straight to the upgrade screen');
+  // Settings has no "Starts with" trial line to keep in step.
+  assert.ok(!/Starts with|trial/i.test(read('src/screens/Settings.tsx').replace(/cancelTrialReminder/g, '')));
 });
 
 test('purchases.ts is the engine copy: entitlement pro, key must start with appl_, offering current; the foreground Pro re-check never takes Pro away on an error', () => {
@@ -99,8 +157,8 @@ test('app.json: identity, iPhone only, no permissions, push entitlement plugin l
   assert.equal(app.name, 'Cash Counter');
   assert.equal(app.slug, 'cashcounter');
   assert.equal(app.ios.bundleIdentifier, 'com.bwk.cashcounter');
-  assert.equal(app.version, '1.0.0');
-  assert.equal(app.ios.buildNumber, '3', 'build 3: the roll and strap hint says what they are');
+  assert.equal(app.version, '1.0.1');
+  assert.equal(app.ios.buildNumber, '4', '1.0.1 build 4: Yearly first on the upgrade screen');
   assert.equal(app.ios.supportsTablet, false);
   assert.equal(app.owner, 'bkdeveloper123');
   assert.equal(JSON.parse(read('package.json')).version, app.version);
@@ -284,6 +342,22 @@ test('design renders: the screens the brief asks for, at 393x852 points', () => 
   }
   assert.ok(existsSync(`${ROOT}docs/design/icon-options.png`));
   assert.match(read('store/icon.js'), /const CHOSEN = '2D-2';/, 'Brian picked 2D-2');
+});
+
+test('1.0.1 renders: the first launch and both upgrade screens, before and after, light and dark, at 393x852 points', () => {
+  const both = ['01-intro-1', '02-intro-2', '03-intro-3', '04-what-counting', '07-upgrade-onboarding', '08-after-close', '09-upgrade-in-app'];
+  const want = { before: [...both, '05-trial', '06-reminder'], after: [...both, '07b-upgrade-onboarding-weekly-tapped'] };
+  for (const [dir, names] of Object.entries(want)) {
+    for (const n of names) {
+      for (const mode of ['light', 'dark']) {
+        const f = `${ROOT}docs/design/1.0.1/${dir}/${n}-${mode}.png`;
+        assert.ok(existsSync(f), f);
+        const b = readFileSync(f);
+        assert.deepEqual([b.readUInt32BE(16), b.readUInt32BE(20)], [786, 1704], f);
+      }
+    }
+  }
+  assert.ok(!existsSync(`${ROOT}docs/design/1.0.1/after/05-trial-light.png`), 'no trial screen while Yearly has no trial');
 });
 
 test('icon options 2: four green variants of Stack, 2A to 2D, kept for the record', () => {

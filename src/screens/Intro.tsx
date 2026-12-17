@@ -5,7 +5,7 @@ import { useTheme, radius, space, Theme, type } from '../theme';
 import { getOffering } from '../purchases';
 import { getTrialEligibleIds, trialLabel } from '../trial';
 import { requestReminderPermission } from '../reminder';
-import { trialLength } from '../offer';
+import { leadPlan, trialLength } from '../offer';
 import { COUNTING_FOR, CountingFor } from '../rules';
 import { useData } from '../data';
 import { CURRENCIES } from '../currencies';
@@ -22,8 +22,10 @@ import { MainButton, Press, Slot, Tray } from '../ui/Kit';
  *   1-3. three short screens: count a till in under a minute; see at once
  *        if it is over or short; keep a record you can print
  *   4.   "What are you counting?", which only names the first till
- *   a.   TrialSteps "Try it free"                      } only when RevenueCat says this
- *   b.   TrialSteps "We'll remind you the day before"  } Apple ID can get the free trial
+ *   a.   TrialSteps "Try it free"                      } only when the lead plan (Yearly,
+ *   b.   TrialSteps "We'll remind you the day before"  } the one the paywall preselects)
+ *        has a free trial this Apple ID can still get. Yearly has none
+ *        today, so these do not show; Weekly's trial is stated on its row.
  *   then the onboarding paywall (close button after 3 seconds).
  * No name or email is asked, and no camera, location, contacts or photos.
  */
@@ -42,12 +44,14 @@ let offerPromise: Promise<TrialOffer | null> | null = null;
 
 async function loadTrialOffer(): Promise<TrialOffer | null> {
   const off = await getOffering();
-  const pkg = off?.weekly;
+  // Same lead plan as the paywall: Yearly, or Weekly when the offering has no Yearly.
+  const lead = leadPlan((off?.availablePackages ?? []).map((p) => p.packageType));
+  const pkg = lead === 'ANNUAL' ? off?.annual : lead === 'WEEKLY' ? off?.weekly : null;
   if (!pkg) return null;
   if (!trialLabel(pkg, await getTrialEligibleIds([pkg]))) return null;
   const length = trialLength(pkg.product.introPrice);
   if (!length) return null;
-  return { length, then: `${pkg.product.priceString} a week` };
+  return { length, then: `${pkg.product.priceString} a ${lead === 'ANNUAL' ? 'year' : 'week'}` };
 }
 
 /** Starts the eligibility check early; it is ready long before the trial screen. */

@@ -70,6 +70,22 @@ test('description leads with outcomes and states the limits; the review note cov
   assert.match(section('App Privacy'), /Purchases \(Purchase History\), used for App Functionality, not linked to the user's identity, not used for tracking/);
 });
 
+test('1.0.1: What\'s New is plain; the plan order, the preselected plan and the trial screens are described as the app has them', () => {
+  const wn = section("What's New (1.0.1)").split('\n')[0];
+  assert.ok(wn.length > 0 && wn.length <= 4000);
+  assert.ok(!/[\u2013\u2014!]/.test(wn), 'no dashes or exclamation marks');
+  assert.ok(!new RegExp(`unlock|premium|seamless|effortless|${['wel', 'come'].join('')}|let's`, 'i').test(wn));
+  assert.ok(meta.indexOf("## What's New (1.0.1)") < meta.indexOf("## What's New (1.0.0)"), 'newest first');
+  const note = section('App Review note');
+  assert.match(note, /lists Yearly first and preselected \(\$19\.99 a year, no free trial\), then Weekly \(\$4\.99 a week, with a 3-day free trial for new subscribers, stated on its row\), then Lifetime \(\$24\.99 once\)/);
+  assert.match(note, /only when the preselected plan, Yearly, has a free trial this Apple ID can still get; Yearly has none, so they do not show/);
+  assert.ok(!/If the Apple ID can still get the free trial, two screens/.test(note), 'the 1.0.0 wording is gone');
+  const pricing = section('Pricing and RevenueCat');
+  assert.match(pricing, /`cash_pro_yearly`: auto-renewing yearly, \$19\.99\/year, no trial\. .*listed first and preselected on both paywalls/);
+  assert.ok(pricing.indexOf('cash_pro_yearly') < pricing.indexOf('cash_pro_weekly'));
+  assert.ok(!/[\u2013\u2014]/.test(meta), 'no em or en dashes anywhere in the store text');
+});
+
 test('the listing never suggests the camera reads cash, and names no brand', () => {
   // Lines that say what the app does not do are the point; every other line must not suggest a scan.
   const body = meta.split('\n').slice(3).filter((l) => !/does not|no camera|No camera/.test(l)).join('\n');
