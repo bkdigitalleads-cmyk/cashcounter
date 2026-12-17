@@ -36,6 +36,19 @@ Nothing here is Estimate Maker's: no manila, no ledger lines, no orange, no IBM 
 13. `13` to `16`: onboarding (src/screens/Intro.tsx): the three value screens and "What are you counting?"
 14. `17-trial`: the trial explainer; `18-roll`: the long-press sheet with Add a roll; `19-saved-count`: a saved count; `20-tills`: two tills; `21-after-save`: a count just saved
 
+## 1.0.1 renders: Yearly first on the upgrade screen (Dec 17, 2026)
+
+`1.0.1/before/` (main 84c3ba6) and `1.0.1/after/` (this change), 393x852 points at 2x, light and dark, from a scratch react-native-web copy like the one above, with a stand-in store at the real prices: Yearly $19.99 with no trial, Weekly $4.99 with 3 days free for an Apple ID that can still get it, Lifetime $24.99.
+
+- `01` to `03`: the three intro screens; `04-what-counting`: "What are you counting?" (unchanged, byte for byte)
+- `05-trial` and `06-reminder`: before only. They offered Weekly's trial; they now follow the lead plan, Yearly, which has no trial, so they do not show
+- `07-upgrade-onboarding`: before, Weekly first and selected with "3 days free first." in the headline; after, Yearly first and selected with the SAVE 92% tag, then Weekly, then Lifetime, and no trial in the headline
+- `07b-upgrade-onboarding-weekly-tapped`: after only. Weekly picked: "No payment now" shows under Continue
+- `08-after-close`: the "Counting is free" sheet (unchanged)
+- `09-upgrade-in-app`: from Settings, the same order with Yearly selected
+
+The tag is solid ink with light lettering (`picked`, `onPicked`), like a picked choice, so blue still only means the main button and amber still only means over or short.
+
 ## The count sheet
 
 One page, laid out once by `src/pdf/layout.ts` as drawing operations on points; pdf-lib writes them into the PDF (`src/pdf/pdf.ts`) and react-native-svg draws the same list on screen (`SheetView`), with the same Barlow Tab files, so the preview is the PDF. US Letter in the US, Canada and Mexico, A4 elsewhere.

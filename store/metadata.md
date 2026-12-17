@@ -1,4 +1,4 @@
-# Cash Counter, App Store metadata (1.0.0)
+# Cash Counter, App Store metadata (1.0.1)
 
 Everything here is pasted into App Store Connect by Brian and Cowork. No em dashes anywhere, no brand, store or bank names, no "Unlock", "Premium", "Seamless", "Effortless", "Welcome", "Let's" or exclamation marks.
 
@@ -88,6 +88,9 @@ Free forever: unlimited counting, one till, your last three saved counts and you
 Terms of Use (EULA): https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
 Privacy Policy: https://bkdigitalleads-cmyk.github.io/cashcounter/privacy.html
 
+## What's New (1.0.1)
+The Pro screen now shows the yearly plan first, with what it saves against weekly. Counting, your saved counts and the prices are the same.
+
 ## What's New (1.0.0)
 First version. Count a till with one thumb, see over or short at once, save each count, and print a one-page count sheet.
 
@@ -100,12 +103,12 @@ Primary: Business. Secondary: Finance.
 ## App Privacy (nutrition label)
 Purchases (Purchase History), used for App Functionality, not linked to the user's identity, not used for tracking. RevenueCat keeps the purchase history under an anonymous app user id to confirm Pro. Nothing else is collected: tills, counts and notes stay in SQLite on the device. No account, no analytics. The privacy page says exactly this.
 
-Permissions: none at install. No camera, microphone, location, contacts or photos. One local notification, the trial reminder, asked on the onboarding reminder screen only when a free trial is on offer.
+Permissions: none at install. No camera, microphone, location, contacts or photos. One local notification, the trial reminder, asked on the onboarding reminder screen only when the lead plan (Yearly) has a free trial on offer. Yearly has no trial today, so as of 1.0.1 the app does not ask.
 
 ## Pricing and RevenueCat
 - Subscription group "Cash Counter Pro".
-- `cash_pro_weekly`: auto-renewing weekly, $4.99/week, 3-day free trial (introductory offer). RevenueCat package `$rc_weekly`. Listed first and preselected on both paywalls.
-- `cash_pro_yearly`: auto-renewing yearly, $19.99/year. RevenueCat package `$rc_annual`.
+- `cash_pro_yearly`: auto-renewing yearly, $19.99/year, no trial. RevenueCat package `$rc_annual`. Since 1.0.1 listed first and preselected on both paywalls, with a "Save" percent tag worked out from the weekly price (92% at these prices against 52 weeks).
+- `cash_pro_weekly`: auto-renewing weekly, $4.99/week, 3-day free trial (introductory offer). RevenueCat package `$rc_weekly`. Listed second (it was first and preselected in 1.0.0). Its row says "3 days free, then $4.99 a week" to an Apple ID that can still get the trial.
 - `cash_pro_lifetime`: non-consumable, $24.99 one time. RevenueCat package `$rc_lifetime`.
 - RevenueCat: entitlement `pro` (attach all three products), offering `default` with the three packages. Created exactly so (confirmed by Brian, Nov 22).
 - Prices and trial text in the app always come from StoreKit through RevenueCat.
@@ -119,7 +122,7 @@ Permissions: none at install. No camera, microphone, location, contacts or photo
 ## App Review note (paste into ASC, Notes)
 Cash Counter is a calculator and a record for counting cash by hand. The user types how many of each note and coin they have; the app adds it up in integer cents, compares it with an expected amount, and saves the count. It does not use the camera and does not scan or recognize money. There is no account, sign-in or server; counts are stored in SQLite on the device and leave it only when the user shares or prints a count sheet or a CSV.
 
-First launch: three short screens, then "What are you counting?" (it only names the first till). If the Apple ID can still get the free trial, two screens explain the trial and its reminder (the reminder screen may ask for notification permission, used only for one local reminder the day before a trial ends). Then the paywall opens; the close button (X, top right) appears after 3 seconds. Closing it shows a small sheet ("Counting is free") and the app opens on the count.
+First launch: three short screens, then "What are you counting?" (it only names the first till). Then the paywall opens; the close button (X, top right) appears after 3 seconds. The paywall lists Yearly first and preselected ($19.99 a year, no free trial), then Weekly ($4.99 a week, with a 3-day free trial for new subscribers, stated on its row), then Lifetime ($24.99 once). Prices and trial lengths come from the App Store. Two screens that explain a free trial and its reminder show before the paywall only when the preselected plan, Yearly, has a free trial this Apple ID can still get; Yearly has none, so they do not show. The headline names no trial, and "No payment now" shows under Continue only when Weekly is picked by an Apple ID that can still get its trial. Closing it shows a small sheet ("Counting is free") and the app opens on the count.
 
 Free: unlimited counting, one till, the last three saved counts in History, the first count sheet and the first CSV export. Pro adds every saved count in History, more tills, every count sheet and CSV export, the deposit helper, custom rows and every currency. The in-app paywall opens on the fourth save, the second count sheet, a second till, and from Settings. Restore purchases is on both paywalls and in Settings. A count is always saved, even on the free plan past three; older ones are kept on the device and shown with Pro.
 
