@@ -31,3 +31,11 @@ summary { font-weight:600; cursor:pointer; }
 footer { margin-top:56px; padding-top:18px; border-top:1px solid var(--rule); color:var(--faint); font-size:14px; }
 footer a { margin-right:14px; color:var(--soft); }
 @media (max-width:560px) { h1 { font-size:36px; } }
+.more { padding-left:20px; margin:8px 0; }
+.more li { margin:4px 0; }
+ol.steps { padding-left:22px; }
+ol.steps li { margin:6px 0; }
+.table { overflow-x:auto; margin:12px 0; }
+table { width:100%; border-collapse:collapse; background:var(--tile); border:1px solid var(--rule); font-size:15px; }
+th, td { text-align:left; vertical-align:top; padding:10px 12px; border-top:1px solid var(--rule); }
+th { font-weight:600; }
