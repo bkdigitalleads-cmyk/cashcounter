@@ -6,6 +6,7 @@ import { useApp } from '../state';
 import type { Till } from '../db/repo';
 import { CURRENCIES, CURRENCY_CODES } from '../currencies';
 import { canAddTill, canChangeCurrency } from '../gates';
+import { isBlank } from '../count';
 import { formatMoney } from '../format';
 import Glyph from '../ui/Glyph';
 import { Keypad } from '../ui/Cash';
@@ -99,7 +100,13 @@ function TillEditor({ till, onClose }: { till: Till | null; onClose: () => void 
       </View>
     );
   }
-  const save = async () => {
+  // Changing the currency of the till being counted clears the count on screen: ask first, as Settings does.
+  const save = () => {
+    if (till && currency !== till.currency && data.draft.tillId === till.id && !isBlank(data.draft)) {
+      Alert.alert('Clear the count on screen?', 'The count you started is in the old currency.', [{ text: 'Cancel', style: 'cancel' }, { text: 'Clear and change', style: 'destructive', onPress: store }]);
+    } else store();
+  };
+  const store = async () => {
     if (till) {
       if (currency !== till.currency) await data.setTillCurrency(till.id, currency);
       await data.saveTill({ ...till, name: name.trim() || till.name, float, currency });
