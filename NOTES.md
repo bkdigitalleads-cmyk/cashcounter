@@ -2,6 +2,9 @@
 
 Newest first. One entry per commit: date, version/build, what changed and why, and how it was checked.
 
+- 2026-12-29: version 1.0.2 build 5 (from 1.0.1 build 4; branch claude/till-currency-question-and-trial-wait, same pull request, NOT merged). Numbers only: app.json, package.json, package-lock.json and the test that checks them. This makes the branch ready to build; the fixes on it are the ones in the entry below (the question before a till change clears the count, the time limit on the App Store wait).
+  - This build is to be made on Brian's Mac, not in Expo's cloud. When the pull request is merged after that, the merge commit message must carry `[eas skip]`, or the EAS workflow builds number 5 a second time and the upload fails.
+  - Checked: npx tsc --noEmit and npm test pass.
 - 2026-12-27: two fixes for the next build (branch claude/till-currency-question-and-trial-wait, pull request, NOT merged; app.json unchanged at 1.0.1 build 4, so raise the build number before merging; merging starts a build). Why: on Dec 27 the app was run in the iOS simulator on Brian's Mac (a scratch copy built with Xcode 27).
   - Changing a till's currency on the Tills page wiped the count on screen without asking: a test count of $255.00 was gone. The same change from Settings, Currency asks "Clear the count on screen?" first. The Tills page now asks the same question when the till being counted has a count on screen; Cancel changes nothing (src/screens/Tills.tsx). Saved counts were never touched.
   - The intro and the upgrade screen waited for the App Store's answer about a free trial with no time limit, which can leave a spinner and no button. Both now wait at most 5 seconds and carry on as when no trial is on offer (`withTrialWait`, src/trial.ts; src/screens/Intro.tsx, src/screens/Paywall.tsx). Same change as in Barometer.
