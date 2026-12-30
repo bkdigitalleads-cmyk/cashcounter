@@ -157,8 +157,8 @@ test('app.json: identity, iPhone only, no permissions, push entitlement plugin l
   assert.equal(app.name, 'Cash Counter');
   assert.equal(app.slug, 'cashcounter');
   assert.equal(app.ios.bundleIdentifier, 'com.bwk.cashcounter');
-  assert.equal(app.version, '1.0.1');
-  assert.equal(app.ios.buildNumber, '4', '1.0.1 build 4: Yearly first on the upgrade screen');
+  assert.equal(app.version, '1.0.2');
+  assert.equal(app.ios.buildNumber, '5', 'build 5');
   assert.equal(app.ios.supportsTablet, false);
   assert.equal(app.owner, 'bkdeveloper123');
   assert.equal(JSON.parse(read('package.json')).version, app.version);

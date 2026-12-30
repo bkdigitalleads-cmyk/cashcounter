@@ -3,7 +3,7 @@ import { ActivityIndicator, StyleSheet, Text, useWindowDimensions, View } from '
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme, radius, space, Theme, type } from '../theme';
 import { getOffering } from '../purchases';
-import { getTrialEligibleIds, trialLabel } from '../trial';
+import { getTrialEligibleIds, trialLabel, withTrialWait } from '../trial';
 import { requestReminderPermission } from '../reminder';
 import { leadPlan, trialLength } from '../offer';
 import { COUNTING_FOR, CountingFor } from '../rules';
@@ -57,7 +57,7 @@ async function loadTrialOffer(): Promise<TrialOffer | null> {
 /** Starts the eligibility check early; it is ready long before the trial screen. */
 function trialOffer(): Promise<TrialOffer | null> {
   if (!offerPromise) offerPromise = loadTrialOffer().catch(() => null);
-  return offerPromise;
+  return withTrialWait(offerPromise, null);
 }
 
 export default function Intro({ onDone }: { onDone: () => void }) {
