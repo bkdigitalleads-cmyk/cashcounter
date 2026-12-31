@@ -12,7 +12,7 @@ import type { Till } from './db/repo';
 import type { CurrencyCode } from './currencies';
 import { currencyForRegion, paperForRegion } from './currencies';
 import type { CustomAmount, Draft, Expected } from './count';
-import { addPack, emptyDraft, isBlank, newId, NO_EXPECTED, parseDraft, stepQty } from './count';
+import { addPack, emptyDraft, isBlank, newId, nextExpected, parseDraft, stepQty } from './count';
 import { cleanQty } from './money';
 import type { SavedCount } from './history';
 import { nameForTill } from './history';
@@ -176,8 +176,8 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
   );
   const setExpected = useCallback((e: Expected) => setDraft((d) => ({ ...d, expected: e })), [setDraft]);
 
-  /** A fresh count for the same till; the way the expected amount was entered stays, with the till's float. */
-  const freshFor = (t: Till, prev?: Expected): Draft => emptyDraft(t.id, t.currency, prev && prev.mode !== 'none' ? { ...NO_EXPECTED, mode: prev.mode, float: t.float } : NO_EXPECTED);
+  /** A fresh count for the same till; float plus sales stays as the way the expected amount is entered, a plain amount starts empty (count.ts nextExpected). */
+  const freshFor = (t: Till, prev?: Expected): Draft => emptyDraft(t.id, t.currency, nextExpected(prev, t.float));
 
   const clearDraft = useCallback(() => setDraft((d) => freshFor(tillRef.current, d.expected)), [setDraft]);
 

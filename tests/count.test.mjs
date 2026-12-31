@@ -149,6 +149,24 @@ test('rolls, bags and straps at the standard counts', () => {
 
 // ---------- expected and difference ----------
 
+test('the next count: a plain expected amount does not carry over as 0.00; float plus sales starts from the float', () => {
+  // After a count with a typed amount, the new one has no expected amount, so nothing is called over or short yet.
+  const afterAmount = K.nextExpected({ mode: 'amount', amount: 120450, float: 0, sales: 0 }, 20000);
+  assert.deepEqual(afterAmount, K.NO_EXPECTED);
+  assert.equal(K.expectedAmount(afterAmount), null);
+  assert.equal(K.difference(5000, afterAmount), null);
+  // After float plus sales, the way of entering it stays: the till's float, and no sales yet.
+  const afterFloat = K.nextExpected({ mode: 'floatSales', amount: 0, float: 15000, sales: 90000 }, 20000);
+  assert.deepEqual(afterFloat, { mode: 'floatSales', amount: 0, float: 20000, sales: 0 });
+  assert.equal(K.expectedAmount(afterFloat), 20000);
+  // Nothing before, or none before: none.
+  assert.deepEqual(K.nextExpected(undefined, 20000), K.NO_EXPECTED);
+  assert.deepEqual(K.nextExpected(K.NO_EXPECTED, 20000), K.NO_EXPECTED);
+  assert.notEqual(K.nextExpected(undefined, 0), K.NO_EXPECTED, 'a copy, so a count never edits the shared constant');
+  const draft = K.emptyDraft('t1', 'USD', afterAmount);
+  assert.equal(K.expectedAmount(draft.expected), null);
+});
+
 test('expected: an amount, or a float plus sales; difference is counted minus expected', () => {
   assert.equal(K.expectedAmount(K.NO_EXPECTED), null);
   assert.equal(K.difference(5000, K.NO_EXPECTED), null);

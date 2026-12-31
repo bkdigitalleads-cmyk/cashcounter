@@ -2,6 +2,13 @@
 
 Newest first. One entry per commit: date, version/build, what changed and why, and how it was checked.
 
+- 2026-12-31: a new count no longer starts at "Expected $0.00" (branch claude/next-count-starts-without-expected from main at 69c7f53, pull request, NOT merged; app.json unchanged at 1.0.2 build 5, so raise the build number to 6 or higher before merging; merging starts a build unless the merge commit carries `[eas skip]`). For the next version, not a release of its own.
+  - Why: after a count with a typed expected amount was saved, the next count kept "an expected amount" switched on with the amount at zero. The total line read "Expected $0.00" and every note counted showed as "Over by" that much, until a new amount was typed. Seen in the simulator on Dec 30 (report 10 on Brian's Mac); it is in the live 1.0.2 too.
+  - Now (src/count.ts `nextExpected`, used by `freshFor` in src/data.tsx): after a typed amount, the next count starts with no expected amount, so the line reads "Add expected amount" and nothing is called over or short. One tap opens the sheet on the amount box, as before. After float plus sales nothing changes: the next count still starts from the till's float with no sales yet, since that number is known.
+  - The same rule runs when the count is cleared, the till is switched on a blank count, or a till is removed, because they all go through `freshFor`.
+  - Saved counts are untouched: this only decides what a new, empty count starts with.
+  - Checked: npx tsc --noEmit clean; npm test 92 pass (90 before; new: the rule for an amount, float plus sales, none and nothing, and the wiring).
+  - Not run in the simulator or on a phone. To try: add an expected amount, count, save, and the new count should read "Add expected amount".
 - 2026-12-29: version 1.0.2 build 5 (from 1.0.1 build 4; branch claude/till-currency-question-and-trial-wait, same pull request, NOT merged). Numbers only: app.json, package.json, package-lock.json and the test that checks them. This makes the branch ready to build; the fixes on it are the ones in the entry below (the question before a till change clears the count, the time limit on the App Store wait).
   - This build is to be made on Brian's Mac, not in Expo's cloud. When the pull request is merged after that, the merge commit message must carry `[eas skip]`, or the EAS workflow builds number 5 a second time and the upload fails.
   - Checked: npx tsc --noEmit and npm test pass.
