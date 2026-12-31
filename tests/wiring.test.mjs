@@ -20,3 +20,10 @@ test('tills: changing the currency of the till being counted asks before it clea
   // The same question, in the same words, as the one in Settings.
   assert.match(read('src/screens/Settings.tsx'), /Clear the count on screen\?/);
 });
+
+test('a new count after a saved one takes its expected amount from the rule in count.ts', () => {
+  const data = read('src/data.tsx');
+  assert.match(data, /const freshFor = \(t: Till, prev\?: Expected\): Draft => emptyDraft\(t\.id, t\.currency, nextExpected\(prev, t\.float\)\);/);
+  assert.match(data, /const next = freshFor\(t, d\.expected\);/, 'used after Save count');
+});
+

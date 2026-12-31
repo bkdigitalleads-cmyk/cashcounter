@@ -54,6 +54,18 @@ export function emptyDraft(tillId: string, currency: CurrencyCode, expected: Exp
   return { savedId: null, tillId, currency, pieces: {}, custom: [], expected: { ...expected }, name: '', note: '', day: null };
 }
 
+/**
+ * The expected amount a new count starts with, after the one before it.
+ * Float plus sales carries over as that way of entering it, with the till's
+ * float and no sales yet, since the float is known. A plain amount does not
+ * carry over: it would start the new count at "Expected 0.00" and call every
+ * note counted "over" until a new amount was typed. The sheet still opens on
+ * the amount box, so nothing is lost.
+ */
+export function nextExpected(prev: Expected | undefined, tillFloat: number): Expected {
+  return prev && prev.mode === 'floatSales' ? { ...NO_EXPECTED, mode: 'floatSales', float: cleanAmount(tillFloat) } : { ...NO_EXPECTED };
+}
+
 /** A denomination's subtotal. */
 export function rowAmount(d: Denomination, qty: number): number {
   return d.value * cleanQty(qty);
